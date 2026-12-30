@@ -1,0 +1,20 @@
+name: Create Repo Elf Sprite
+on:
+  workflow_dispatch:
+jobs:
+  sprite:
+    runs-on: ubuntu-latest
+    env:
+      FLY_API_TOKEN: ${{ secrets.FLY_API_TOKEN }}
+    steps:
+      - name: Install flyctl
+        run: curl -L https://fly.io/install.sh | sh
+      - name: Create and run Repo Elf on a Sprite
+        run: |
+          export PATH="$HOME/.fly/bin:$PATH"
+          fly version
+          fly sprites create -o emax-ikeogu repo-elf --skip-console || true
+          fly sprites exec -o emax-ikeogu -s repo-elf --timeout 5m -- sh -lc 'rm -rf repo-elf && git clone https://github.com/Devmaxin/repo-elf.git && cd repo-elf && python3 agent.py Devmaxin/repo-elf'
+          fly sprites services register -o emax-ikeogu -s repo-elf http --port 8080 -- sh -lc 'cd ~/repo-elf && python3 -m http.server 8080' || true
+          fly sprites config update -o emax-ikeogu repo-elf --url-auth public || true
+          fly sprites info -o emax-ikeogu repo-elf
